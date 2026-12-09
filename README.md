@@ -8,8 +8,14 @@ CUDA-Graph
 2.VLA-RL后训练
 Dagger
 RL Token
-Recap
-
+Recap：Pi06的RL后训练方式
+  1.训练一个基础VLA模型
+  2.跑VLA模型，计算return。最后一帧为成功的话value为0，然后前面每一个时间步的动作value为-1。return也就变成了距离终点还有多少步的progress。若最后一帧为失败则value为很大的负值return也同样按照每步-1去计算。
+  3.有了value的Ground Truth之后训练一个预测return的critic网络。可以预测某时间帧的return值。
+  4.计算 advantage：设置估计窗口为N步，将这N步的实际reward之和，加上critic在t+N时刻预测的value，再减去critic在t时刻预测的value。跟预先设置的threshold进行比较。若比该threshold要大，则标注为1，若小则标注为0。“执行这段动作后的累计奖励＋未来价值”减去“执行前的价值”
+  5.把标注作为input输入给VLA重新进行训练。
+  6.inference的时候输入input为1让模型输出好的流形。
+  
 3.视觉感知
 SAM3 像素级图像分割
 Rex-Omni 从文字中检测目标，粗定位
@@ -39,6 +45,12 @@ openpi
 
 7.RTC
 inference RTC：分成RTC 时序与推理设置与chunk间衔接设置
+training RTC：推理的时候传入固定的前缀长度，让模型在训练的时候就学会如何跟前缀衔接。
+  有多种小tricks：
+    1. 训练的时候前缀有50%的概率没有，不让模型对前缀强依赖。
+    2. 训练的时候前缀的长度2~6帧随机，不让模型对前缀长度强依赖。
+    3. 
+  
 
 8.IK
 ref_Pose的坐标系
