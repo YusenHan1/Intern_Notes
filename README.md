@@ -1,13 +1,18 @@
 1.训练加速
 DDP
+  优化器，梯度，模型参数都不分片
 FSDP
-Zero-1
+  优化器，梯度，模型参数都分片
+DeepSpeed:
+  Zero-1 优化器分片；梯度不分片；模型参数不分片
+  Zero-2 优化器分片；梯度分片；模型参数不分片
+  Zero-3 优化器分片；梯度分片；模型参数分片
 
 CUDA-Graph
 
 2.VLA-RL后训练
 Dagger
-RL Token
+RL Token：
 Recap：Pi06的RL后训练方式
   1.训练一个基础VLA模型
   2.跑VLA模型，计算return。最后一帧为成功的话value为0，然后前面每一个时间步的动作value为-1。return也就变成了距离终点还有多少步的progress。若最后一帧为失败则value为很大的负值return也同样按照每步-1去计算。“return是直接计算到trajectory结束的”
@@ -23,6 +28,9 @@ VGGT-S 跨视角对齐，匹配
 Dino V3 特征匹配
 
 4.VLA 模型
+Flow Matching:
+  从纯噪音开始，预测目标为(Ground Truth X -  Noise)
+  
 pi05
 XR1
 GO3
@@ -34,6 +42,11 @@ LoRA
 Crop
 state drop
 AWR
+
+5.VLA结果分析
+loss
+算子活跃度
+热力图
 
 5.Agent
 uni-robot-agent
@@ -61,10 +74,15 @@ micro batch size（8）: 每张GPU每次前向与反向传播处理几个训练�
 梯度累计次数（2）：第一次处理8*8个样本后，先不执行AdamW更新，只保留算出的梯度。随后处理另外64个样本，把新梯度累加上去64+64 = 128
 global batch size（128）：每次AdamW 更新，汇总多少个样本的梯度
 cosine decay:
+学习率调度器：openpi_cosine决定训练过程中学习率如何变化
+  开头 100 steps 的 Warmup。
+  后续按余弦曲线逐渐降低学习率。
+  配置的最低学习率为 2.5e-5。
 
 10.优化器
 Adam
 AdamW
+Fused AdamW
 
 11.通信协议
 http
@@ -81,6 +99,23 @@ PPO: proximal policy optimization-近端策略优化，
   5.计算advantage（刚刚实际跑出来的return减去旧critic网络算出来的return，表示这一轮的return比模型认为的平均return好多少）
   6.根据advantage进一步梯度更新actor网络，得到更好的actor策略
 
+GRPO：
 
-  
+
+13.数据精度：
+ FP32
+ BF16
+
+14.Linux 小操作：
+  fzf 历史命令搜索 ctrl + R
+  lsof -i :18870
+  vim:
+    i 
+    esc
+    :wq + enter
+    :q! + enter
+  top
+  -i
+  tcp udp
+  nvidia-smi
   
