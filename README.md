@@ -99,7 +99,11 @@ PPO: proximal policy optimization-近端策略优化，
   5.计算advantage（刚刚实际跑出来的return减去旧critic网络算出来的return，表示这一轮的return比模型认为的平均return好多少）
   6.根据advantage进一步梯度更新actor网络，得到更好的actor策略
 
-GRPO：
+GRPO：Group Relative Policy Optimization
+  训练过程与PPO非常相似，但绕过critic模型估计return的这个部分，改用使用同起点跑8个rollout，平均这些rollout来得到return。此外还要加入一个KL散度的约束，不让策略变化过大。其余所有与PPO算法一致。
+  GRPO 用同题多次采样的相对奖励，替代 PPO 中依赖 critic 的优势估计，以减少模型开销和价值学习的困难。
+
+PPO和GRPO的问题是PPO/GRPO 通过调整动作的概率来提高期望回报；它们的具体更新公式需要计算动作概率，以及新旧策略的概率比值（重要性采样权重）。
 
 
 13.数据精度：
