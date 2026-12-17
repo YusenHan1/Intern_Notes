@@ -31,7 +31,9 @@ Dino V3 特征匹配
 Flow Matching:
   从纯噪音开始，预测目标为(Ground Truth X -  Noise)
   
-pi05
+pi05:
+  pi05跟pi0存在的区别主要有两点，一个是state信息的传入，pi0是传给action expert，pi05则是经过tokenization后传给VLM。
+  第二个不同则是去噪时间步的嵌入不同，pi0的去噪时间步嵌入的方式是直接跟actionchunk进行concat，而pi05的去噪时间步经过正弦余弦编码，然后经过一个MLP之后传入到action expert的每个transformer block，在block开始处通过一个线性层得到s(t) scale; b(t) shift; g(t) gate三种系数，归一化后的特征被改成：h = (1+s(t)) * h' + b(t)
 XR1
 GO3
 ACT
@@ -50,7 +52,7 @@ loss
 
 5.Agent
 uni-robot-agent
-RPent
+RPent：采用 ReAct 式交互的 RUA harness
 
 6.后训练框架
 Rlinf
@@ -105,6 +107,19 @@ GRPO：Group Relative Policy Optimization
 
 PPO和GRPO的问题是PPO/GRPO 通过调整动作的概率来提高期望回报；它们的具体更新公式需要计算动作概率，以及新旧策略的概率比值（重要性采样权重）。
 
+GRRL：字节VLA模型，在线学习一个噪声预测器。
+  遥操作收集的数据中有重试环节，将重试的起始帧人工标出，然后取该帧的前面一段作为失败样本。
+  通过成功与失败样本训练一个critic网络来预测每一帧的Q（表示执行相应动作后的预期折扣累计奖励）。
+  有了critic网络之后用critic网络给训练集打分，动作窗口内的 Q 均值有没有下降超过阈值 δ，删除对应的次优样本。
+  用剩下的训练集来训练VLA。
+  得到VLA之后开始rollout，用rollout的300条数据给critic网络进行更新。
+  critic网络得到更新之后进入在线环节
+    1.先热身，离线版跑几百局，更新critic认识模型自己的动作
+    2.跑一小批，每局看成没成，记录进经验池。两个池子，旧的，最近的各抽取一半。
+    3.练打分的，critic接着学，再学一个Q给噪声打分，噪声变出的动作得到几分它就几分。
+    4.练挑噪声的，噪声预测器往分高的方向挪。离线训练时，加入对噪声大小的约束。VLA 的初始噪声来自标准正态分布，数值特别大的噪声很罕见。在线时，噪声预测器为了提高 critic 的评分，可能输出越来越极端的噪声，使 VLA 进入训练时不熟悉的输入区域。因此要加这个约束。练几十步回到2再跑一批
+    
+  
 
 13.数据精度：
  FP32
@@ -122,4 +137,8 @@ PPO和GRPO的问题是PPO/GRPO 通过调整动作的概率来提高期望回报�
   -i
   tcp udp
   nvidia-smi
-  
+
+15. WorldModel
+    Fast-WAM:  Fast-WAM希望通过直接使用Video DiT的结果的方式提高推理速度。因此训练阶段让video DiT去预测未来画面，让action DiT去根据video DiT的产出预测未来动作。其实本质上就是给我们的VLA的VLM头（这里是Video DiT)加了一层预测未来图像的训练目标，然后再利用这个VLM的KV cache去完成剩下的动作推理。
+
+    JEPA: 一种联合学习表征和表征预测的框架：编码器把观测转成隐空间表征，预测器根据上下文预测目标表征，而不要求重建原始像素。用于世界建模时，可以加入动作条件，预测行动后的未来表征，再结合策略或规划器选择动作。解码器、多模态和分层结构都是可选扩展。LeCun 更广泛的设想是通过不同抽象层级、不同时间尺度的预测，支持长程规划与控制。
